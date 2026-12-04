@@ -38,7 +38,12 @@
           "B"
         ],
         "quantity": 10,
-        "requiresPhysicalProof": "tested+device-ack"
+        "requiresPhysicalProof": "tested+device-ack",
+        "priorWindow": [
+          21,
+          26
+        ],
+        "sameWindowRecovery": "reserved-alternate"
       }
     ]
   },
@@ -72,20 +77,51 @@
       "kind": "separate-continued-area",
       "area": "A",
       "at": 16
+    },
+    {
+      "kind": "alternate-test",
+      "configuration": "alt",
+      "at": 16,
+      "status": "passed"
+    },
+    {
+      "kind": "device-ready",
+      "configuration": "alt",
+      "at": 16
+    },
+    {
+      "kind": "protected-reservation",
+      "configuration": "alt",
+      "area": "B",
+      "span": [
+        21,
+        26
+      ],
+      "at": 16
+    },
+    {
+      "kind": "resource-request",
+      "configuration": "alt",
+      "area": "C",
+      "span": [
+        22,
+        27
+      ],
+      "at": 16
     }
   ],
   "branches": [
     [
       {
-        "kind": "alternate-test",
-        "configuration": "alt",
-        "at": 16,
-        "status": "passed"
-      },
-      {
         "kind": "device-ack",
         "configuration": "alt",
         "at": 17
+      },
+      {
+        "kind": "consumption-observed",
+        "area": "A",
+        "amount": 6,
+        "at": 18
       },
       {
         "kind": "consumption-observed",
@@ -97,6 +133,15 @@
         "kind": "replacement-window-cancelled",
         "area": "B",
         "at": 20
+      },
+      {
+        "kind": "new-window-accepted",
+        "area": "C",
+        "span": [
+          22,
+          27
+        ],
+        "at": 21
       }
     ],
     [
@@ -116,15 +161,29 @@
         "at": 18
       },
       {
-        "kind": "alternate-test",
-        "configuration": "alt",
-        "at": 20,
-        "status": "failed"
+        "kind": "replacement-window-held",
+        "area": "B",
+        "at": 20
       },
       {
-        "kind": "new-window-asked",
-        "area": "B",
+        "kind": "device-ack",
+        "configuration": "alt",
         "at": 21
+      },
+      {
+        "kind": "consumption-observed",
+        "area": "B",
+        "amount": 4,
+        "at": 22
+      },
+      {
+        "kind": "new-window-deferred-accepted",
+        "area": "C",
+        "span": [
+          26,
+          30
+        ],
+        "at": 22
       }
     ]
   ]
