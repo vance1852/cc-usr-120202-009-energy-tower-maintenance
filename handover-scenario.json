@@ -1,0 +1,131 @@
+{
+  "contract": {
+    "time": "synthetic",
+    "zones": [
+      {
+        "id": "A",
+        "acceptedMin": 6,
+        "preferredSpan": [
+          13,
+          21
+        ],
+        "allowsDelayedAdd": false
+      },
+      {
+        "id": "B",
+        "acceptedMin": 4,
+        "preferredSpan": [
+          14,
+          21
+        ],
+        "allowsDelayedAdd": true
+      }
+    ],
+    "combinations": [
+      {
+        "id": "base",
+        "availableFrom": 13,
+        "allows": [
+          "A"
+        ],
+        "quantity": 6
+      },
+      {
+        "id": "alt",
+        "earliest": 16,
+        "allows": [
+          "A",
+          "B"
+        ],
+        "quantity": 10,
+        "requiresPhysicalProof": "tested+device-ack"
+      }
+    ]
+  },
+  "before": [
+    {
+      "kind": "minimum-commitment-signed",
+      "area": "A",
+      "at": 12
+    },
+    {
+      "kind": "minimum-commitment-signed",
+      "area": "B",
+      "at": 12
+    },
+    {
+      "kind": "local-configuration-ack",
+      "configuration": "base",
+      "at": 13
+    },
+    {
+      "kind": "part-isolated",
+      "at": 14,
+      "remainingLoad": "base"
+    },
+    {
+      "kind": "alternate-trial-ready",
+      "at": 16,
+      "configuration": "alt"
+    },
+    {
+      "kind": "separate-continued-area",
+      "area": "A",
+      "at": 16
+    }
+  ],
+  "branches": [
+    [
+      {
+        "kind": "alternate-test",
+        "configuration": "alt",
+        "at": 16,
+        "status": "passed"
+      },
+      {
+        "kind": "device-ack",
+        "configuration": "alt",
+        "at": 17
+      },
+      {
+        "kind": "consumption-observed",
+        "area": "B",
+        "amount": 4,
+        "at": 19
+      },
+      {
+        "kind": "replacement-window-cancelled",
+        "area": "B",
+        "at": 20
+      }
+    ],
+    [
+      {
+        "kind": "defer-accepted",
+        "area": "B",
+        "at": 17,
+        "span": [
+          21,
+          26
+        ]
+      },
+      {
+        "kind": "consumption-observed",
+        "area": "A",
+        "amount": 6,
+        "at": 18
+      },
+      {
+        "kind": "alternate-test",
+        "configuration": "alt",
+        "at": 20,
+        "status": "failed"
+      },
+      {
+        "kind": "new-window-asked",
+        "area": "B",
+        "at": 21
+      }
+    ]
+  ]
+}
