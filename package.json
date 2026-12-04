@@ -1,6 +1,6 @@
 {
   "name": "cc-energy-tower-maintenance",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,6 +8,10 @@
   },
   "scripts": {
     "check": "node src/check-scenario.mjs fixtures/scenario.json",
-    "test": "node --test"
+    "test": "node --test",
+    "start": "node src/cli/serve.mjs",
+    "demo:handover": "node src/cli/demo-handover.mjs",
+    "demo:second": "node src/cli/demo-second.mjs",
+    "check:handover": "node src/cli/check-handover.mjs"
   }
 }

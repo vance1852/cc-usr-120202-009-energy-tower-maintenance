@@ -1,0 +1,147 @@
+{
+  "scenarioId": "energy-tower-west-site-b",
+  "title": "西站闭式能源塔热泵（第二组设备、区域与维护事件）",
+  "description": "与 handover-scenario.json 相互独立的合成演练数据集：时间单位为自 08:00 起的分钟数。用于验证另一组设备/区域/维护事件同样可以查询可用组合、实际配置、已交付热量、未兑现承诺与下一可调范围。",
+  "clockOriginLabel": "2026-12-04 08:00（合成演练）",
+  "timeUnit": "minute-since-08:00",
+  "seedUntil": 135,
+  "setup": {
+    "loops": [
+      { "loopId": "LOOP-W", "name": "西站闭式能源塔一次回路", "medium": "闭式乙二醇载热介质", "siteId": "SITE-W" }
+    ],
+    "devices": [
+      { "deviceId": "HP-W1", "kind": "heat_pump", "label": "西站 1#热泵（铭牌 14kW）", "ratedCapacity": 14, "loopId": "LOOP-W", "siteId": "SITE-W" },
+      { "deviceId": "HP-W2", "kind": "heat_pump", "label": "西站 2#热泵（铭牌 11kW，备用）", "ratedCapacity": 11, "loopId": "LOOP-W", "siteId": "SITE-W" },
+      { "deviceId": "PP-W1", "kind": "circulation_pump", "label": "西站 循环泵（独立资格）", "ratedCapacity": null, "loopId": "LOOP-W", "siteId": "SITE-W" },
+      { "deviceId": "ET-W1", "kind": "energy_tower", "label": "西站 闭式能源塔（铭牌参考 20）", "ratedCapacity": 20, "loopId": "LOOP-W", "siteId": "SITE-W" }
+    ],
+    "meters": [
+      { "meterId": "HM-W1", "label": "西站 累计热量表 HM-W1", "loopId": "LOOP-W", "siteId": "SITE-W", "initialReading": 0 }
+    ],
+    "controllers": [
+      { "controllerId": "CTRL-W", "label": "西站现场控制器", "siteId": "SITE-W", "online": false }
+    ],
+    "zones": [
+      { "zoneId": "D", "label": "D 区·医院（独立保证）", "acceptedMin": 8, "preferredSpan": [0, 480], "allowsDelayedAdd": false, "independentGuarantee": true },
+      { "zoneId": "E", "label": "E 区·办公园区（可延期）", "acceptedMin": 5, "preferredSpan": [60, 600], "allowsDelayedAdd": true, "independentGuarantee": false },
+      { "zoneId": "F", "label": "F 区·商业综合体（可延期须确认）", "acceptedMin": 6, "preferredSpan": [120, 720], "allowsDelayedAdd": true, "independentGuarantee": false }
+    ],
+    "commitments": [
+      { "id": "CM-D", "zoneId": "D", "amount": 8, "at": 0 },
+      { "id": "CM-E", "zoneId": "E", "amount": 5, "at": 0 },
+      { "id": "CM-F", "zoneId": "F", "amount": 6, "at": 0 }
+    ],
+    "windows": [
+      { "windowId": "WIN-D", "zoneId": "D", "span": [0, 480], "kind": "minimum", "minimumAmount": 8, "commitmentId": "CM-D", "comboId": "W-standby", "status": "active" },
+      { "windowId": "WIN-E", "zoneId": "E", "span": [60, 600], "kind": "minimum", "minimumAmount": 5, "commitmentId": "CM-E", "comboId": "W-boost", "status": "accepted" },
+      { "windowId": "WIN-F", "zoneId": "F", "span": [120, 720], "kind": "minimum", "minimumAmount": 6, "commitmentId": "CM-F", "comboId": "W-boost", "status": "accepted" }
+    ],
+    "combinations": [
+      {
+        "comboId": "W-base", "label": "西站基础组合（HP-W1+泵+塔，台账能力 16）",
+        "controllerId": "CTRL-W", "loopId": "LOOP-W",
+        "requiredDeviceIds": ["HP-W1", "PP-W1", "ET-W1"], "nominalCapacity": 16,
+        "allowsZoneIds": ["D", "E", "F", "G"]
+      },
+      {
+        "comboId": "W-standby", "label": "西站备用组合（HP-W2+泵+塔，台账能力 12）",
+        "controllerId": "CTRL-W", "loopId": "LOOP-W",
+        "requiredDeviceIds": ["HP-W2", "PP-W1", "ET-W1"], "nominalCapacity": 12,
+        "allowsZoneIds": ["D", "E", "F", "G"]
+      },
+      {
+        "comboId": "W-boost", "label": "西站双泵双机增强组合（台账能力 22，须实测+回执）",
+        "controllerId": "CTRL-W", "loopId": "LOOP-W",
+        "requiredDeviceIds": ["HP-W1", "HP-W2", "PP-W1", "ET-W1"], "nominalCapacity": 22,
+        "allowsZoneIds": ["D", "E", "F", "G"], "requiresProof": "tested+ack"
+      }
+    ],
+    "mediumTests": [
+      { "testId": "MT-W-0", "loopId": "LOOP-W", "result": "pass", "factor": 0.9, "validFrom": 0, "validUntil": 150, "at": 0, "evidenceRef": "lab-west-baseline" }
+    ],
+    "outdoor": [
+      { "siteId": "SITE-W", "at": 0, "tempC": -3, "towerFactor": 0.9 }
+    ]
+  },
+  "timeline": [
+    { "t": 0, "do": "checkpoint", "name": "setup-complete" },
+    { "t": 5, "do": "link", "online": true, "reason": "西站控制器上线" },
+    { "t": 10, "do": "issue", "comboId": "W-base", "mode": "initial", "reason": "调度建立初始运行计划 W-base" },
+    { "t": 20, "do": "message", "operation": "configuration_applied", "envelopeId": "env-w-ack-base-20", "messageId": "msg-w-ack-base-20", "deviceId": "CTRL-W", "payload": { "controllerId": "CTRL-W", "configuration": "W-base" } },
+    { "t": 25, "do": "redeliver", "ofMessageId": "msg-w-ack-base-20", "envelopeId": "env-w-ack-base-20-redeliver" },
+    { "t": 30, "do": "meter-increment", "meterId": "HM-W1", "amount": 2.0, "messageId": "msg-w-hm-g1-1", "sequence": 1 },
+    { "t": 60, "do": "outdoor", "tempC": -6, "towerFactor": 0.8 },
+    { "t": 60, "do": "meter-increment", "meterId": "HM-W1", "amount": 2.5, "messageId": "msg-w-hm-g1-2", "sequence": 2 },
+    { "t": 90, "do": "meter-increment", "meterId": "HM-W1", "amount": 3.0, "messageId": "msg-w-hm-g1-3", "sequence": 3 },
+    { "t": 120, "do": "open-wo", "workOrderId": "WO-W1", "type": "cleaning", "title": "HP-W1 清洗与介质取样", "targetDeviceIds": ["HP-W1"], "loopId": "LOOP-W", "controllerId": "CTRL-W", "reason": "热泵进入清洗，平台不得继续按铭牌能力计可供热量" },
+    { "t": 125, "do": "isolate", "workOrderId": "WO-W1", "deviceIds": ["HP-W1"], "reason": "隔离 HP-W1 进行清洗/取样；要求给出剩余组合的最低承诺核对" },
+    { "t": 130, "do": "issue", "comboId": "W-standby", "mode": "segmented-switch", "reason": "W-base 因 HP-W1 隔离不可用；W-standby 有效能力在当前介质/室外条件下约 8.64，仅够守 D=8" },
+    { "t": 135, "do": "message", "operation": "configuration_applied", "envelopeId": "env-w-ack-standby-135", "messageId": "msg-w-ack-standby-135", "deviceId": "CTRL-W", "payload": { "controllerId": "CTRL-W", "configuration": "W-standby" } },
+    { "t": 135, "do": "checkpoint", "name": "seed-after-standby" },
+    { "t": 140, "do": "meter-increment", "meterId": "HM-W1", "amount": 1.5, "messageId": "msg-w-hm-g1-4", "sequence": 4 },
+    { "t": 150, "do": "sample", "workOrderId": "WO-W1", "loopId": "LOOP-W", "sampleId": "SMP-W-1" },
+    { "t": 160, "do": "medium-test", "testId": "MT-W-1", "loopId": "LOOP-W", "result": "pass", "factor": 0.95, "validFrom": 150, "validUntil": 360, "workOrderId": "WO-W1", "evidenceRef": "lab-west-sample-1", "note": "清洗后取样检测，有效期与回路绑定" },
+    { "t": 180, "do": "outdoor", "tempC": -8, "towerFactor": 0.75 },
+    { "t": 200, "do": "consumption", "zoneId": "D", "amount": 8, "messageId": "msg-w-cons-D-200" },
+    { "t": 200, "do": "complete-window", "windowId": "WIN-D" },
+    { "t": 210, "do": "meter-increment", "meterId": "HM-W1", "amount": 3.0, "messageId": "msg-w-hm-g1-5", "sequence": 5 },
+    { "t": 220, "do": "meter-reset", "meterId": "HM-W1", "reason": "replaced", "oldReading": 12.0, "newInitialReading": 0, "messageId": "msg-w-meter-reset-220" },
+    { "t": 230, "do": "meter-increment", "meterId": "HM-W1", "amount": 4.0, "messageId": "msg-w-hm-g2-1", "deviceEpoch": "epoch-HM-W1-g2" },
+    { "t": 235, "do": "envelope", "controllerId": "CTRL-W", "envelope": { "allowedCombinationIds": ["W-standby"], "setpointRange": [70, 100], "allowedActions": ["setpoint", "pump-restart"], "note": "现场确认的离线安全包络" } },
+    { "t": 240, "do": "link", "online": false, "reason": "现场控制器断网，继续执行最近回执的 W-standby" },
+    { "t": 260, "do": "issue", "comboId": "W-boost", "mode": "optimistic-plan", "reason": "后台一度想按 HP-W1 即将复役下发 W-boost", "expectError": "PROOF_REQUIRED" },
+    { "t": 270, "do": "local-adjustment", "controllerId": "CTRL-W", "adjustment": { "type": "setpoint", "parameter": "supplySetpoint", "value": 88, "unit": "%" }, "note": "离线包络内设定值调整" },
+    { "t": 290, "do": "trial", "workOrderId": "WO-W1", "configurationId": "W-boost", "result": "passed", "evidence": { "code": "cleaning-retrial-pass", "note": "HP-W1 清洗后试运转合格" } },
+    { "t": 295, "do": "confirm-config", "workOrderId": "WO-W1", "configurationId": "W-boost", "confirmationRef": "CFG-W-BOOST-v1", "configHash": "sha256:west-boost-v1" },
+    { "t": 300, "do": "recover", "workOrderId": "WO-W1" },
+    { "t": 305, "do": "issue", "comboId": "W-boost", "mode": "offline-queued", "reason": "资格与证据齐备但链路离线：期望入队，actual 仍为 W-standby" },
+    { "t": 320, "do": "state-report", "controllerId": "CTRL-W", "actualCombinationId": "W-standby", "sequence": 7, "adjustments": [
+      { "id": "ADJ-W-SET-270", "at": 270, "type": "setpoint", "parameter": "supplySetpoint", "value": 88, "unit": "%" },
+      { "id": "ADJ-W-PUMP-310", "at": 310, "type": "device-action", "action": "pump-restart", "deviceId": "PP-W1", "note": "断网期间现场完成循环泵停启（已完成的本地启停）" },
+      { "id": "ADJ-W-SET-310", "at": 310, "type": "setpoint", "parameter": "supplySetpoint", "value": 95, "unit": "%" }
+    ], "messageId": "msg-w-state-320" },
+    { "t": 320, "do": "checkpoint", "name": "reconnect-conflict" },
+    { "t": 330, "do": "resolve-latest-rec", "controllerId": "CTRL-W", "decision": "reissue-expected", "note": "不覆盖本地已完成启停；核对闭合后由调度重新在线下发" },
+    { "t": 335, "do": "issue", "comboId": "W-boost", "mode": "segmented-switch", "reason": "重连核对完成，在线重新下发 W-boost" },
+    { "t": 336, "do": "message", "operation": "configuration_applied", "envelopeId": "env-w-ack-boost-336", "messageId": "msg-w-ack-boost-336", "deviceId": "CTRL-W", "payload": { "controllerId": "CTRL-W", "configuration": "W-boost" } },
+    { "t": 340, "do": "close-wo", "workOrderId": "WO-W1" },
+    { "t": 360, "do": "medium-test", "testId": "MT-W-2", "loopId": "LOOP-W", "result": "pass", "factor": 1, "validFrom": 360, "validUntil": 720, "evidenceRef": "lab-west-sample-2" },
+    { "t": 380, "do": "register-device", "deviceId": "HP-W3", "kind": "heat_pump", "label": "西站 3#热泵（新接入，铭牌 12kW）", "ratedCapacity": 12, "loopId": "LOOP-W", "siteId": "SITE-W" },
+    { "t": 380, "do": "define-combo", "comboId": "W-super", "label": "西站扩容组合（HP-W3+双机+泵+塔，台账能力 30，须实测+回执）", "controllerId": "CTRL-W", "loopId": "LOOP-W", "requiredDeviceIds": ["HP-W3", "HP-W1", "HP-W2", "PP-W1", "ET-W1"], "nominalCapacity": 30, "allowsZoneIds": ["D", "E", "F", "G"], "requiresProof": "tested+ack", "earliestAt": 380 },
+    { "t": 400, "do": "register-zone", "zoneId": "G", "label": "G 区·新增配套用户（可延期须确认）", "acceptedMin": 10, "preferredSpan": [420, 720], "allowsDelayedAdd": true, "independentGuarantee": false },
+    { "t": 400, "do": "sign-commitment", "id": "CM-G", "zoneId": "G", "amount": 10 },
+    { "t": 420, "do": "declare-restriction", "restrictionId": "RS-W-001", "reason": "G 窗口进入后，按当前有效介质/室外能力核算：W-boost 在 [420,600] 与 E(5)+F(6)+G(10) 重叠负荷 21 相比能力不足（t=420 室外折减后约 16.5）；D=8 已独立交付，E/F 由 W-boost 维持，G 的 10 无法在原时段全部满足", "preservedMinimums": [
+      { "commitmentId": "CM-D", "zoneId": "D", "amount": 8, "basis": "已在 t=200 由 W-standby 实供 8，承诺履行" },
+      { "commitmentId": "CM-E", "zoneId": "E", "amount": 5, "basis": "W-boost 实际组合允许 E，容量覆盖" },
+      { "commitmentId": "CM-F", "zoneId": "F", "amount": 6, "basis": "W-boost 实际组合允许 F，容量覆盖" }
+    ], "restrictedZones": [
+      { "zoneId": "G", "commitmentId": "CM-G", "remaining": 10, "arrangement": "原 [420,720] 无法全满足；提议顺延至下一窗口 [720,840]，须 G 方确认；或等待 W-super 扩容" }
+    ], "recoveryConditions": [
+      { "id": "W-RC-1", "description": "HP-W3 接入后完成 W-super 试运转并取得合格证据" },
+      { "id": "W-RC-2", "description": "W-super 控制配置确认并收到现场 device-ack" },
+      { "id": "W-RC-3", "description": "室外能源塔能力恢复（towerFactor 回升）或对 E/F/G 错峰分段" },
+      { "id": "W-RC-4", "description": "G 区对 [720,840] 延期安排作出确认" }
+    ], "relatedWindowIds": ["WIN-E", "WIN-F"] },
+    { "t": 420, "do": "checkpoint", "name": "restriction-declared" },
+    { "t": 440, "do": "open-wo", "workOrderId": "WO-W3", "type": "trial_run", "title": "HP-W3 接入与 W-super 试运转", "targetDeviceIds": ["HP-W3"], "loopId": "LOOP-W", "controllerId": "CTRL-W", "targetComboId": "W-super", "reason": "新热泵接入需试运转证据、配置确认与回执后才能加入组合" },
+    { "t": 450, "do": "outdoor", "tempC": -7, "towerFactor": 0.85 },
+    { "t": 470, "do": "trial", "workOrderId": "WO-W3", "configurationId": "W-super", "result": "failed", "evidence": { "code": "protection-trip", "note": "W-super 首次试运转保护跳闸，W-super 不得下发" } },
+    { "t": 470, "do": "checkpoint", "name": "super-trial-failed" },
+    { "t": 520, "do": "consumption", "zoneId": "E", "amount": 5, "messageId": "msg-w-cons-E-520" },
+    { "t": 520, "do": "complete-window", "windowId": "WIN-E" },
+    { "t": 560, "do": "consumption", "zoneId": "F", "amount": 6, "messageId": "msg-w-cons-F-560" },
+    { "t": 560, "do": "complete-window", "windowId": "WIN-F" },
+    { "t": 600, "do": "meter-increment", "meterId": "HM-W1", "amount": 6.5, "messageId": "msg-w-hm-g2-2", "deviceEpoch": "epoch-HM-W1-g2", "sequence": 8 },
+    { "t": 620, "do": "defer", "commitmentId": "CM-G", "newSpan": [720, 840], "confirmedBy": "G 区用户代表（书面确认）", "reason": "G 接受顺延至 F 窗口交还后的下一窗口" },
+    { "t": 720, "do": "medium-test", "testId": "MT-W-3", "loopId": "LOOP-W", "result": "pass", "factor": 1, "validFrom": 720, "validUntil": 900, "evidenceRef": "lab-west-sample-3" },
+    { "t": 720, "do": "outdoor", "tempC": 2, "towerFactor": 1 },
+    { "t": 700, "do": "meter-reset", "meterId": "HM-W1", "reason": "reset", "oldReading": 10.5, "newInitialReading": 0, "messageId": "msg-w-meter-reset-700" },
+    { "t": 720, "do": "window", "windowId": "WIN-G-DEF", "zoneId": "G", "span": [720, 840], "kind": "deferred", "minimumAmount": 10, "requestedAmount": 10, "commitmentId": "CM-G", "comboId": "W-boost", "status": "accepted" },
+    { "t": 720, "do": "reservation", "reservationId": "RSV-W-G-DEF", "comboId": "W-boost", "zoneId": "G", "span": [720, 840], "amount": 10, "kind": "protected-reservation", "windowId": "WIN-G-DEF" },
+    { "t": 760, "do": "consumption", "zoneId": "G", "amount": 10, "messageId": "msg-w-cons-G-760" },
+    { "t": 760, "do": "meter-increment", "meterId": "HM-W1", "amount": 10, "messageId": "msg-w-hm-g3-1", "deviceEpoch": "epoch-HM-W1-g3" },
+    { "t": 800, "do": "resolve-restriction", "restrictionId": "RS-W-001", "status": "resolved", "resolution": "当前受限窗口已通过 G 确认延期 [720,840] 并实供 10 闭合；E/F 已交付；W-super 试运转失败与 HP-W3 恢复条件转入 WO-W3 下一检修窗口继续跟踪" },
+    { "t": 840, "do": "complete-window", "windowId": "WIN-G-DEF" },
+    { "t": 840, "do": "checkpoint", "name": "final-reconciled" }
+  ]
+}

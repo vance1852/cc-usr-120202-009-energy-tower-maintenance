@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>闭式能源塔热泵 · 供热承诺核对台</title>
+<style>
+  :root {
+    --bg: #0e1726; --panel: #16233a; --panel2: #1c2f4d; --line: #2b4368;
+    --text: #e6eefc; --muted: #93a7c7; --accent: #4ea1ff; --ok: #35d0a3;
+    --warn: #ffb454; --bad: #ff6b7a; --purple: #b58cff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
+  header { padding: 14px 20px; background: linear-gradient(90deg, #122036, #1a3155); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: 1px; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  .spacer { flex: 1; }
+  .clock { font-variant-numeric: tabular-nums; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+  button, select, textarea, input { font: inherit; color: var(--text); }
+  button { background: var(--accent); border: 0; border-radius: 7px; padding: 7px 12px; cursor: pointer; font-weight: 600; }
+  button.ghost { background: var(--panel2); border: 1px solid var(--line); }
+  button.warn { background: #8a5a17; }
+  button.danger { background: #7a2c3a; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  select { background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; }
+  main { padding: 16px 20px 60px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; grid-column: span 6; min-width: 0; }
+  .panel.full { grid-column: span 12; }
+  .panel h2 { font-size: 14px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  .panel h2 .no { background: var(--accent); color: #061225; border-radius: 6px; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+  .panel h2 .hint { color: var(--muted); font-weight: 400; font-size: 11px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #22375a; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .tag.ok { background: rgba(53,208,163,.15); color: var(--ok); border: 1px solid rgba(53,208,163,.4); }
+  .tag.bad { background: rgba(255,107,122,.14); color: var(--bad); border: 1px solid rgba(255,107,122,.4); }
+  .tag.warn { background: rgba(255,180,84,.14); color: var(--warn); border: 1px solid rgba(255,180,84,.4); }
+  .tag.info { background: rgba(78,161,255,.14); color: var(--accent); border: 1px solid rgba(78,161,255,.4); }
+  .tag.purple { background: rgba(181,140,255,.14); color: var(--purple); border: 1px solid rgba(181,140,255,.4); }
+  .muted { color: var(--muted); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .block { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+  .block .title { font-weight: 700; margin-bottom: 4px; }
+  .reasons { color: var(--warn); font-size: 12px; margin-top: 3px; }
+  .rules li { margin-bottom: 3px; color: var(--muted); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  textarea { width: 100%; min-height: 96px; background: #0b1526; border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-family: ui-monospace, monospace; font-size: 11px; resize: vertical; }
+  .toast { position: fixed; right: 18px; bottom: 18px; background: #10233f; border: 1px solid var(--accent); border-radius: 10px; padding: 10px 14px; max-width: 420px; box-shadow: 0 10px 30px rgba(0,0,0,.5); opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; z-index: 99; white-space: pre-wrap; }
+  .toast.show { opacity: 1; transform: none; }
+  .toast.err { border-color: var(--bad); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 1100px) { .panel { grid-column: span 12; } .grid2 { grid-template-columns: 1fr; } }
+  footer { color: var(--muted); padding: 0 20px 30px; font-size: 11px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<header>
+  <h1>闭式能源塔热泵 · 供热承诺核对台</h1>
+  <span class="sub">本地合成演练 · 西站 SITE-W / 契约 drill-v1 · 不连接真实设施</span>
+  <div class="spacer"></div>
+  <div class="clock" id="clock">时钟 —</div>
+  <label class="muted">办理角色
+    <select id="role">
+      <option value="energy_dispatcher">能源调度员</option>
+      <option value="maintenance_operator">运维人员</option>
+      <option value="service_manager">服务经理</option>
+    </select>
+  </label>
+  <button class="ghost" id="refreshBtn">刷新查询</button>
+</header>
+
+<main>
+  <section class="panel full">
+    <h2><span class="no">▶</span>本地控制器 / 计量消息模拟与时间推进
+      <span class="hint">脚本：fixtures/scenario-b.json（63 步，含隔离、取样、换表、离线、重连核对、试运失败、受限范围、延期）</span>
+    </h2>
+    <div class="controls">
+      <button id="nextCp">推进到下一检查点</button>
+      <button class="ghost" id="plus60">推进 +60 分钟</button>
+      <button class="warn" id="runAll">全部回放至 T+840</button>
+      <button class="danger" id="resetBtn">重置并重新播种 T+135</button>
+      <span class="muted" id="simStatus"></span>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div>
+        <textarea id="msgInput" spellcheck="false"></textarea>
+        <div class="controls" style="margin-top:8px">
+          <button id="sendMsg">注入消息封装 POST /api/messages</button>
+          <button class="ghost" data-preset="heat">示例：热量增量</button>
+          <button class="ghost" data-preset="dup">示例：同 messageId 重发</button>
+        </div>
+      </div>
+      <div class="block" style="margin:0">
+        <div class="title">当前脚本进度</div>
+        <div id="scriptProgress" class="muted">加载中…</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="no">1</span>当前可用组合 <span class="hint">设备独立资格 + 介质有效期 + 室外能力 + 实测证据</span></h2>
+    <div id="combos">加载中…</div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="no">2</span>实际运行配置 <span class="hint">后台期望 expected 与设备实际 actual 分字段</span></h2>
+    <div id="running">加载中…</div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="no">3</span>已交付热量 <span class="hint">热量表按计量代际（更换/复位）分开</span></h2>
+    <div id="heat">加载中…</div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="no">4</span>未兑现承诺与受限范围 <span class="hint">已生效承诺不无痕取消</span></h2>
+    <div id="commitments">加载中…</div>
+  </section>
+
+  <section class="panel full">
+    <h2><span class="no">5</span>下一次可调整的范围 <span class="hint">在线下发/离线包络/工单恢复阻断/窗口占用</span></h2>
+    <div id="next"></div>
+  </section>
+</main>
+
+<footer>
+  规则要点：① 每台热泵、循环泵、能源塔独立具备运行资格，隔离/资格失效后组合立即不可下发，铭牌能力不得替代有效能力；
+  ② 介质检测仅在对应回路与有效期内有效；③ 只有实测（试运转证据）+ 现场回执齐备，切换才算完成，等待期继续执行真实有效组合；
+  ④ 控制器离线仅能在已确认安全包络内调整，重连先核对本地已完成启停，禁止用后台最新计划覆盖；
+  ⑤ 累计表更换/复位进入新计量代际，相同 messageId 重发不重复入账；
+  ⑥ 多区域承诺的最低时段与可延期部分分开记账，无法全覆盖时保存受限范围与恢复条件；维护完工须同时满足试运转合格、控制配置确认并考虑执行中的供热窗口。
+  <br/>API：<span class="mono">GET /api/available-combinations · /api/running-config · /api/heat-delivered · /api/commitments/unfulfilled · /api/next-adjustment</span>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmtT = (t) => {
+  if (t == null) return "—";
+  const total = 8 * 60 + Number(t);
+  const h = String(Math.floor(total / 60) % 24).padStart(2, "0");
+  const m = String(total % 60).padStart(2, "0");
+  return `${h}:${m} <span class="muted mono">(T+${t})</span>`;
+};
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+let toastTimer;
+function toast(msg, isErr) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.className = "toast show" + (isErr ? " err" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.className = "toast", 4200);
+}
+async function api(path, options) {
+  const res = await fetch(path, options);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ? `${data.error.code}: ${data.error.message}` : `HTTP ${res.status}`);
+  return data;
+}
+function roleHeaders(extra) { return { "content-type": "application/json", "x-actor-role": $("role").value, ...(extra || {}) }; }
+
+const PRESET_HEAT = {
+  envelopeId: "env-dashboard-heat-1", messageId: "msg-dashboard-heat-1", operation: "heat_increment",
+  deviceId: "HM-W1", reportedBy: "dashboard-sim", observedAt: null,
+  payload: { meterId: "HM-W1", amount: 1.25 }
+};
+const PRESET_DUP = () => ({ ...PRESET_HEAT, envelopeId: "env-dashboard-heat-1-redeliver", receivedAt: 999999 });
+
+function renderCombos(list) {
+  let rows = list.map(c => {
+    const flags = [c.isActual ? '<span class="tag ok">★设备实际</span>' : "", c.isExpected ? '<span class="tag info">◆后台期望</span>' : ""].join(" ");
+    const state = c.switchIssuable ? '<span class="tag ok">可下发</span>' : '<span class="tag bad">不可下发</span>';
+    const blockers = c.switchIssuable ? "" : `<div class="reasons">${c.blockers.map(esc).join("；")}</div>`;
+    const proof = c.requiresProof ? `<div class="muted" style="font-size:11px">证据：实测=${c.proof.tested ? "✓" : "✗"}${c.proof.testFailed ? "(失败)" : ""} · 回执=${c.proof.acked ? "✓" : "✗"} · 需 ${esc(c.requiresProof)}</div>` : "";
+    return `<tr><td><b class="mono">${esc(c.comboId)}</b><div class="muted">${esc(c.label || "")}</div></td>
+      <td class="num">${c.effectiveCapacity}<div class="muted">名义 ${c.nominalCapacity} ×介质 ${c.mediumFactor} ×室外 ${c.outdoorFactor}</div></td>
+      <td>${state} ${flags}${proof}${blockers}</td></tr>`;
+  }).join("");
+  $("combos").innerHTML = `<table><thead><tr><th>组合</th><th class="num">有效能力 kW</th><th>资格/证据/状态</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function renderRunning(list) {
+  $("running").innerHTML = list.map(c => {
+    const distinct = c.expectedActualDistinct ? '<span class="tag bad">期望≠实际</span>' : '<span class="tag ok">一致</span>';
+    const recs = c.openReconciliations.map(r => `<div class="block"><b class="mono">${r.id}</b> <span class="tag warn">未闭合核对</span><div>${esc(r.summary)}</div></div>`).join("");
+    return `<div class="block">
+      <div class="title mono">${esc(c.controllerId)} <span class="tag ${c.online ? "ok" : "warn"}">${c.online ? "在线" : "离线"}</span> ${distinct}</div>
+      <table><tbody>
+        <tr><th>后台期望 expected</th><td class="mono">${esc(c.expectedCombinationId ?? "—")}</td></tr>
+        <tr><th>设备实际 actual</th><td class="mono">${esc(c.actualCombinationId ?? "—")}</td></tr>
+        <tr><th>安全包络</th><td>${c.safetyEnvelope?.confirmed ? `已确认：允许组合 [${(c.safetyEnvelope.allowedCombinationIds||[]).join(",")||"—"}]，设定 [${(c.safetyEnvelope.setpointRange||[]).join("~")}]，动作 [${(c.safetyEnvelope.allowedActions||[]).join(",")||"—"}]` : '<span class="tag bad">未确认（离线调整将被拒绝）</span>'}</td></tr>
+        <tr><th>本地调整 / 排队命令</th><td>${c.localAdjustments.length} 笔 / ${c.pendingCommands.filter(x=>["queued","delivered"].includes(x.status)).length} 笔</td></tr>
+      </tbody></table>${recs}</div>`;
+  }).join("");
+}
+function renderHeat(data) {
+  const gens = data.meters.flatMap(m => m.generations.map(g => `
+    <tr><td class="mono">${esc(m.meterId)}</td><td class="mono">${esc(g.generationId)}<div class="muted">${esc(g.epoch)} · ${esc(g.reason)}</div></td>
+    <td class="num"><b>${g.totalDelivered}</b><div class="muted">${g.incrementCount} 条</div></td>
+    <td>${g.closedAt == null ? '<span class="tag ok">当前代际</span>' : `<span class="tag info">T+${g.closedAt} 关闭</span>`}</td></tr>`)).join("");
+  const zones = data.zoneDeliveries.map(d => `<span class="tag purple">${esc(d.zoneId)} ${d.amount}</span>`).join(" ");
+  $("heat").innerHTML = `<table><thead><tr><th>表计</th><th>计量代际</th><th class="num">累计 kWh</th><th>状态</th></tr></thead><tbody>${gens}</tbody></table>
+    <div style="margin-top:8px" class="muted">区域侧用热观测合计 <b style="color:var(--text)">${data.zoneDeliveredTotal}</b>：${zones || "—"}</div>`;
+}
+function renderCommitments(data) {
+  const rows = data.commitments.map(c => {
+    const tag = c.remainingAmount > 1e-9 ? '<span class="tag bad">未兑现</span>' : '<span class="tag ok">已履约</span>';
+    return `<tr><td class="mono">${esc(c.commitmentId)}<div class="muted">${esc(c.zoneId)} · ${c.independentGuarantee ? "独立保证" : "可延期"}</div></td>
+      <td class="num">${c.minimumAmount}</td><td class="num">${c.deliveredAmount}</td><td class="num">${c.remainingAmount}</td>
+      <td>${tag} <span class="muted">${esc(c.status)}</span></td></tr>`;
+  }).join("");
+  const restrictions = data.restrictions.map(r => `<div class="block">
+      <div class="title mono">${esc(r.id)} <span class="tag ${r.status === "active" ? "bad" : "info"}">${esc(r.status)}</span></div>
+      <div>${esc(r.reason)}</div>
+      <ul class="rules">${r.recoveryConditions.map(rc => `<li>恢复条件：${esc(typeof rc === "string" ? rc : `${rc.id} ${rc.description}`)}</li>`).join("")}</ul>
+    </div>`).join("");
+  $("commitments").innerHTML = `<table><thead><tr><th>承诺</th><th class="num">最低</th><th class="num">已交</th><th class="num">剩余</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>
+    <div style="margin-top:10px">${restrictions || '<div class="muted">无受限范围记录</div>'}</div>`;
+}
+function renderNext(n) {
+  const act = n.actionableCombos.map(c => `<span class="tag ok mono">${esc(c.comboId)} ${c.effectiveCapacity}kW</span>`).join(" ") || "—";
+  const blocked = n.blockedCombos.map(b => `<div class="block"><b class="mono">${esc(b.comboId)}</b><div class="reasons">${b.reasons.map(esc).join("；")}</div></div>`).join("") || "—";
+  const wos = n.openWorkOrders.map(w => `<div class="block"><b class="mono">${esc(w.id)}</b> ${esc(w.type)}/${esc(w.status)} 设备 [${w.targetDeviceIds.map(esc).join(",")}]
+      ${w.canRecover ? '<span class="tag ok">恢复条件已齐</span>' : `<div class="reasons">硬阻断：${w.blockers.map(esc).join("；")}</div>`}
+      ${w.considerations.length ? `<div class="reasons" style="color:var(--accent)">窗口考量：${w.considerations.map(esc).join("；")}</div>` : ""}</div>`).join("") || '<div class="muted">无未闭环工单</div>';
+  $("next").innerHTML = `<div class="grid2">
+    <div><div class="muted" style="margin-bottom:6px">现在可下发</div>${act}<div class="muted" style="margin:10px 0 6px">阻断组合</div>${blocked}</div>
+    <div><div class="muted" style="margin-bottom:6px">未闭环维护工单</div>${wos}</div>
+  </div>
+  <ul class="rules" style="margin:10px 0 0;padding-left:18px">${n.rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul>`;
+}
+async function refresh() {
+  try {
+    const [combos, running, heat, unfulfilled, next, script, health] = await Promise.all([
+      api("/api/available-combinations"), api("/api/running-config"), api("/api/heat-delivered"),
+      api("/api/commitments/unfulfilled"), api("/api/next-adjustment"), api("/api/sim/script"), api("/health"),
+    ]);
+    $("clock").innerHTML = `演练时钟 ${fmtT(health.at)}`;
+    renderCombos(combos); renderRunning(running); renderHeat(heat); renderCommitments(unfulfilled); renderNext(next);
+    const st = script.status;
+    $("simStatus").textContent = `已应用 ${st.appliedCount}/${st.totalSteps} 步；下一动作：${st.nextStep ? `${st.nextStep.t}min ${st.nextStep.do}${st.nextStep.name ? "（" + st.nextStep.name + "）" : ""}` : "已全部回放"}`;
+    $("scriptProgress").innerHTML = script.steps.map(s => `<span class="tag ${s.applied ? "ok" : "info"}" style="margin:2px">${s.t}·${esc(s.do)}${s.name ? "·" + esc(s.name) : ""}</span>`).join("");
+  } catch (e) { toast("刷新失败：" + e.message, true); }
+}
+async function simAction(path, body, okMsg) {
+  try {
+    const r = await api(path, { method: "POST", headers: roleHeaders(), body: JSON.stringify(body || {}) });
+    toast(okMsg || "操作完成");
+    await refresh();
+    return r;
+  } catch (e) { toast(e.message, true); }
+}
+$("refreshBtn").onclick = refresh;
+$("nextCp").onclick = () => simAction("/api/sim/next-checkpoint", {}, "已推进到下一检查点");
+$("plus60").onclick = () => simAction("/api/sim/advance", { minutes: 60 }, "已推进 60 分钟");
+$("runAll").onclick = () => simAction("/api/sim/run-all", {}, "已全部回放");
+$("resetBtn").onclick = async () => { await simAction("/api/sim/reset", {}, "已重置并重新播种"); };
+document.querySelectorAll("[data-preset]").forEach(btn => btn.onclick = () => {
+  const kind = btn.dataset.preset;
+  if (kind === "heat") $("msgInput").value = JSON.stringify(PRESET_HEAT, null, 2);
+  else $("msgInput").value = JSON.stringify(PRESET_DUP(), null, 2);
+});
+$("sendMsg").onclick = async () => {
+  let env;
+  try { env = JSON.parse($("msgInput").value); } catch (e) { return toast("消息不是合法 JSON：" + e.message, true); }
+  try {
+    const r = await api("/api/messages", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(env) });
+    toast(r.duplicate ? `重复消息已去重（${r.reason}），未产生第二份事实` : `消息已接入：${r.operation}`, r.duplicate ? false : false);
+    await refresh();
+  } catch (e) { toast(e.message, true); }
+};
+$("msgInput").value = JSON.stringify(PRESET_HEAT, null, 2);
+refresh();
+setInterval(refresh, 6000);
+</script>
+</body>
+</html>
